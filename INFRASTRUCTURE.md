@@ -1,6 +1,10 @@
-# Infrastructure Guide
+# Infrastructure Guide (legacy server)
 
-## Current Stack
+> **Scope:** this guide covers the older account-based Express server in `server/` (Neon, Railway, JWT). It is **not** how the live app runs.
+>
+> The live validation MVP in `web/` runs on **Vercel** (static site + the `api/pick.js` function) and **Firebase Firestore**, with **Google Places API (New)** called only from the Vercel function. It has no database server, no accounts and no Redis. Its setup is in [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md). Keep this file as a reference for if/when the app grows back into accounts and a server.
+
+## Legacy Server Stack
 
 | Layer | Service | Why |
 |---|---|---|

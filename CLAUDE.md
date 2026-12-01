@@ -11,7 +11,9 @@ npm test             # unit tests for rating logic (plain node, fast)
 npm run test:e2e     # Playwright: full create → join → pick → rate flow in demo mode
 npm run build        # must stay clean before any commit
 ```
-First run of e2e on a machine: `npx playwright install chromium`.
+First run of e2e on a machine: `npx playwright install chromium`. If the download is blocked, point at an existing Chrome: `PW_CHROMIUM_PATH=/path/to/chrome npm run test:e2e`.
+
+Don't run `npm install`/`npm start` at the repo root: the root `package.json` is the legacy Create React App build.
 
 **Demo mode vs real mode:** with no `VITE_FIREBASE_*` vars, sessions live in `localStorage` (same browser only) and `/api/pick` is mocked. With `web/.env` filled (see `.env.example`), the app uses Firestore and the Vercel function `/api/pick` (needs `GOOGLE_PLACES_API_KEY`, server-side only). `/api/*` only runs under `vercel dev` or on Vercel, not `npm run dev`.
 
@@ -32,3 +34,10 @@ First run of e2e on a machine: `npx playwright install chromium`.
 - Dietary: only Vegetarian is a hard filter (real Places data). Everything else is a soft caveat in the reasoning text — don't promise hard filters.
 - Firestore rules are intentionally open (link possession = access) for the MVP. Don't tighten without discussing.
 - Keep changes small and in the existing style; run `npm test`, `npm run build`, and `npm run test:e2e` before committing.
+- Scoring changes go in `web/api/_lib/scoring.js`. `SCORING_IMPROVEMENTS.md` and `INFRASTRUCTURE.md` reference the legacy `server/` paths.
+- Code comments cite `PROJECT_PLAN.md`, but that file is not in the repo. The settled decisions that matter are the rules above.
+
+## GitHub workflow
+- `main` is what's deployed. Don't commit straight to it: branch (`feature/…`, `fix/…`, `docs/…`), push, open a pull request.
+- CI (`.github/workflows/ci.yml`) runs `npm test`, `npm run build` and `npm run test:e2e` in `web/` on every push and PR. Merge only when it's green.
+- When a change alters how to run, test or deploy the app, update `README.md`, `web/README.md` and `LAUNCH_RUNBOOK.md` in the same PR. Full workflow: `CONTRIBUTING.md`.
