@@ -5,15 +5,19 @@ Every decision is already made. Just execute top to bottom.
 ## 1. Get the latest code (1 min)
 The web MVP now lives in `web/` on GitHub `main`.
 ```bash
-cd ~/pick-the-spot-app/pick-the-spot-app   # your local clone
+# First time: git clone https://github.com/prgjoshi/pick-the-spot-app.git
+cd pick-the-spot-app        # wherever your local clone lives
+git checkout main
 git pull origin main
 ```
 
 ## 2. Sanity-check locally in demo mode (2 min — no keys)
 ```bash
-cd web && npm install && npm run dev
+cd web && npm install
+npm test && npm run build && npm run test:e2e   # first e2e run: npx playwright install chromium
+npm run dev
 ```
-Open http://localhost:5173 → create a session → open the share link in a second tab → submit prefs → back to status tab → Get the pick → see the ticket → tap "Rate the meal" and submit a rating. If that works, the flow works.
+The three test commands should all pass (they also run on GitHub for every push). Then open http://localhost:5173 → create a session → open the share link in a second tab → submit prefs → back to status tab → Get the pick → see the ticket → tap "Rate the meal" and submit a rating. If that works, the flow works.
 
 ## 3. Firebase / Firestore (7 min)
 1. https://console.firebase.google.com → **Add project** (name: `pick-the-spot`; Analytics off).
@@ -42,7 +46,7 @@ vercel env add VITE_FIREBASE_PROJECT_ID
 vercel env add VITE_FIREBASE_APP_ID
 vercel --prod
 ```
-(Dashboard alternative: import the GitHub repo, set **Root Directory = `web`**, add the same 4 env vars.)
+(Dashboard alternative, recommended: import the GitHub repo, set **Root Directory = `web`**, add the same 4 env vars. Vercel then deploys `main` to production on every merge and gives each pull request its own preview URL.)
 
 ## 6. Verify the Phase 2 checkpoint (3 min)
 On your phone (not localhost): create a real session for a real neighborhood → submit prefs from a second device → Get the pick → confirm a real restaurant appears with sane reasoning.
