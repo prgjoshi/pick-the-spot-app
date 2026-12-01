@@ -29,31 +29,31 @@ First time running e2e on a machine: `npx playwright install chromium`. To use a
 
 All three run automatically on GitHub for every push and pull request (see [CI](.github/workflows/ci.yml)).
 
-## Real mode and deployment
+## Real mode and testing with groups (no hosting)
 
-Real mode uses Firestore for cross-device sessions and a Vercel function (`web/api/pick.js`) that calls Google Places for real restaurants. Setup and deploy steps are in **[LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md)**. In short:
+Hosting is paused. `npm run dev` serves both the site and the restaurant-pick API (`web/api/pick.js`) from your laptop. Real mode uses Firestore for cross-device sessions and Google Places for real restaurants:
 
-1. Copy `web/.env.example` to `web/.env` and fill the `VITE_FIREBASE_*` values.
-2. Set `GOOGLE_PLACES_API_KEY` in Vercel (server-side only; never in client code).
-3. Deploy with Vercel, **Root Directory = `web`**.
+1. Copy `web/.env.example` to `web/.env` and fill the three `VITE_FIREBASE_*` values and `GOOGLE_PLACES_API_KEY`.
+2. Restart `npm run dev`.
+3. To test on phones: `npm run dev:lan` (same Wi-Fi), or a free tunnel for friends anywhere.
 
-Note: `/api/*` only runs under `vercel dev` or on Vercel, not under `npm run dev`.
+Step-by-step setup, phone testing and the validation test plan are in **[LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md)**.
 
 ## Repo layout
 
 ```
 pick-the-spot-app/
-├── web/                    ← LIVE app (Vite + React + Firestore + Vercel function)
+├── web/                    ← LIVE app (Vite + React + Firestore + pick API)
 │   ├── src/pages/          Landing, Create, Join, Status, Ticket, Rate
 │   ├── src/lib/            store.js (data), identity.js, ratings.js, constants.js
-│   ├── api/pick.js         Vercel function: geocode + Places + group scoring
+│   ├── api/pick.js         Pick API: geocode + Places + group scoring (served by npm run dev)
 │   ├── api/_lib/scoring.js Scoring engine (Bayesian rating, cuisine/price/distance)
 │   ├── e2e/                Playwright tests
 │   └── firestore.rules
 ├── .github/                CI workflow and PR template
 ├── CLAUDE.md               Working notes and rules for Claude Code
 ├── CONTRIBUTING.md         Branch → PR → merge workflow
-├── LAUNCH_RUNBOOK.md       Repo to live link, step by step
+├── LAUNCH_RUNBOOK.md       Testing runbook: demo → real mode → phones → real groups
 ├── INFRASTRUCTURE.md       Legacy server infrastructure (Neon/Railway)
 ├── SCORING_IMPROVEMENTS.md Scoring research and roadmap
 └── PickTheSpotApp.js, src/, mobile/, server/, package.json   ← legacy, reference only

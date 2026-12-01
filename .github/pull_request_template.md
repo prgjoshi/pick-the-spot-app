@@ -10,5 +10,5 @@
 - [ ] No `undefined` written to the session doc
 - [ ] New user-facing step logs an event (`logEvent` / inside `adapter.update`)
 - [ ] No API keys in client code or committed files
-- [ ] Docs updated if run, test or deploy steps changed (`README.md`, `web/README.md`, `LAUNCH_RUNBOOK.md`)
-- [ ] Checked the Vercel preview link on a phone (for UI changes)
+- [ ] Docs updated if run or test steps changed (`README.md`, `web/README.md`, `LAUNCH_RUNBOOK.md`)
+- [ ] Checked on a phone via `npm run dev:lan` (for UI changes)

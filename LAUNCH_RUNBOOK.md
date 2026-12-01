@@ -1,56 +1,67 @@
-# Launch Runbook — from repo to live link (~25 min)
+# Testing Runbook — from repo to real groups, no hosting needed
 
-Every decision is already made. Just execute top to bottom.
+Hosting is paused (no Vercel). The app runs entirely from your laptop: `npm run dev` serves the site **and** the restaurant-pick API (`/api/pick`). Work top to bottom; stop at whichever level of testing you need.
 
-## 1. Get the latest code (1 min)
-The web MVP now lives in `web/` on GitHub `main`.
+| Level | What you get | Keys needed | Who can test |
+|---|---|---|---|
+| 1. Demo mode | Full flow, fake restaurant | None | You, in one browser |
+| 2. Real mode | Real restaurants, shared sessions | Firebase + Google Places | Anyone with the link who can reach your laptop |
+| 3. Phones on your Wi-Fi | Real mode on real phones | Same as 2 | People in the room |
+| 4. Friends anywhere | Real mode over a free tunnel | Same as 2 | Anyone, while your laptop runs |
+
+## 1. Get the code and check it works (5 min, no keys)
 ```bash
-# First time: git clone https://github.com/prgjoshi/pick-the-spot-app.git
-cd pick-the-spot-app        # wherever your local clone lives
-git checkout main
-git pull origin main
-```
-
-## 2. Sanity-check locally in demo mode (2 min — no keys)
-```bash
-cd web && npm install
+git clone https://github.com/prgjoshi/pick-the-spot-app.git   # first time only
+cd pick-the-spot-app
+git checkout main && git pull origin main
+cd web
+npm install
 npm test && npm run build && npm run test:e2e   # first e2e run: npx playwright install chromium
-npm run dev
+npm run dev                                     # http://localhost:5173
 ```
-The three test commands should all pass (they also run on GitHub for every push). Then open http://localhost:5173 → create a session → open the share link in a second tab → submit prefs → back to status tab → Get the pick → see the ticket → tap "Rate the meal" and submit a rating. If that works, the flow works.
+All three test commands should pass (GitHub runs them on every push too). Then in the browser: create a session → open the share link in a second tab → submit prefs → back to the status tab → **Get the pick** → see the ticket → **Rate the meal**. You'll get "Demo Trattoria": that's demo mode working.
 
-## 3. Firebase / Firestore (7 min)
+## 2. Real mode: Firebase + Google Places (12 min, one time)
+
+**Firebase / Firestore** (stores sessions so different devices see the same group)
 1. https://console.firebase.google.com → **Add project** (name: `pick-the-spot`; Analytics off).
-2. Left nav → **Build → Firestore Database → Create database** → production mode → nearest region.
-3. **Rules** tab → paste contents of `web/firestore.rules` → Publish.
-4. Project settings (gear) → **Your apps → Web app (</>)** → register → copy the config values.
-5. Create `web/.env` from `web/.env.example` and fill:
-   - `VITE_FIREBASE_API_KEY` ← apiKey
-   - `VITE_FIREBASE_PROJECT_ID` ← projectId
-   - `VITE_FIREBASE_APP_ID` ← appId
+2. **Build → Firestore Database → Create database** → production mode → nearest region.
+3. **Rules** tab → paste the contents of `web/firestore.rules` → **Publish**.
+4. Project settings (gear) → **Your apps → Web app (</>)** → register → copy `apiKey`, `projectId`, `appId`.
 
-## 4. Google Places key (5 min)
+**Google Places** (real restaurants)
 1. https://console.cloud.google.com → select the SAME project Firebase created.
 2. **APIs & Services → Enable APIs** → enable **Places API (New)** and **Geocoding API**.
 3. **Credentials → Create credentials → API key.**
-4. ⚠️ **Restrict it**: API restrictions → only Places API (New) + Geocoding API. (It never ships to browsers — it lives only in the Vercel function — but restrict anyway.)
+4. ⚠️ **Restrict it**: API restrictions → only Places API (New) + Geocoding API. Set a budget alert in Billing while you're there.
 
-## 5. Deploy to Vercel (5 min)
-```bash
-npm i -g vercel
-cd web
-vercel            # link/create project; accept defaults
-vercel env add GOOGLE_PLACES_API_KEY      # paste the Places key
-vercel env add VITE_FIREBASE_API_KEY      # paste Firebase apiKey
-vercel env add VITE_FIREBASE_PROJECT_ID
-vercel env add VITE_FIREBASE_APP_ID
-vercel --prod
+**Put the keys in `web/.env`** (copy from `web/.env.example`; `.env` is git-ignored, never commit it)
 ```
-(Dashboard alternative, recommended: import the GitHub repo, set **Root Directory = `web`**, add the same 4 env vars. Vercel then deploys `main` to production on every merge and gives each pull request its own preview URL.)
+VITE_FIREBASE_API_KEY=<apiKey>
+VITE_FIREBASE_PROJECT_ID=<projectId>
+VITE_FIREBASE_APP_ID=<appId>
+GOOGLE_PLACES_API_KEY=<places key>
+```
+Restart `npm run dev`. Create a session for a real neighborhood → **Get the pick** → a real restaurant with reasoning should appear. If it says `GOOGLE_PLACES_API_KEY not configured`, the `.env` line is missing or the server wasn't restarted.
 
-## 6. Verify the Phase 2 checkpoint (3 min)
-On your phone (not localhost): create a real session for a real neighborhood → submit prefs from a second device → Get the pick → confirm a real restaurant appears with sane reasoning.
+The Places key stays on your laptop's server side. Only `VITE_*` values reach the browser.
 
-## 7. Phase 4 — the actual test
+## 3. Test on phones on the same Wi-Fi
+```bash
+npm run dev:lan
+```
+Vite prints a **Network** URL like `http://192.168.1.23:5173`. Open it on any phone on the same Wi-Fi. Share links copied in the app will use that address, so friends in the room can join.
+
+## 4. Test with friends anywhere (free tunnel, no account)
+Keep `npm run dev` running, then in a second terminal:
+```bash
+npx cloudflared tunnel --url http://localhost:5173
+```
+It prints a public `https://<random>.trycloudflare.com` address. **Open the app through that address** (not localhost) before creating a session, so the share link you copy points at the tunnel. The link works only while your laptop and both commands are running, and the address changes each time you restart the tunnel. (ngrok works too: `ngrok http 5173`.)
+
+## 5. Run the validation test
 Text the link to 3–5 groups (at least 1–2 NOT your friends). The day after each meal, drop the rating link (`/s/<id>/rate`, copyable from the ticket) back in the group chat. Then read the data:
 Firestore console → `sessions` → each doc's `events` array is the funnel, and `ratings` holds the post-meal ratings. Completion = members submitted ÷ expectedGroupSize. Rating rate = ratings ÷ members. Watch for the person-#3 die-off.
+
+## If you bring hosting back later
+The app is still Vercel-shaped (`web/vercel.json`, `web/api/pick.js`). Set the hosting project's root directory to `web`, add the same four environment variables, and deploy.
