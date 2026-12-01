@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-paper text-ink font-body antialiased; }
+
+/* Signature: the kitchen-ticket card */
+.ticket {
+  @apply bg-white border border-ink/15 shadow-[0_2px_0_rgba(28,24,20,0.12)];
+}
+.ticket-edge {
+  height: 10px;
+  background: radial-gradient(circle at 6px -3px, transparent 6px, #fff 6.5px);
+  background-size: 14px 10px;
+  background-position: 0 0;
+}
+.chip { @apply px-3 py-1.5 rounded-full border text-sm font-medium transition-colors select-none; }
+.chip-off { @apply border-ink/20 bg-white text-ink/70; }
+.chip-on { @apply border-tomato bg-tomato text-white; }
+.btn { @apply w-full py-3.5 rounded-xl font-semibold text-base transition-opacity disabled:opacity-40; }
+.btn-primary { @apply bg-tomato text-white; }
+.btn-quiet { @apply bg-ink/5 text-ink; }
+.field { @apply w-full border border-ink/20 rounded-xl px-4 py-3 bg-white focus:outline-none focus:border-tomato; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

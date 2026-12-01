@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // MVP: sessions keyed by unguessable nanoid; link possession = access.
+    // Lock down post-validation (PROJECT_PLAN.md §2).
+    match /sessions/{id} {
+      allow read, write: if true;
+    }
+  }
+}
