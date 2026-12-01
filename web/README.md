@@ -1,6 +1,6 @@
 # Pick the Spot — Web MVP (validation build)
 
-Async group restaurant picking via shareable link. This folder is the live app. Project rules and architecture notes are in [`../CLAUDE.md`](../CLAUDE.md); the deploy walkthrough is in [`../LAUNCH_RUNBOOK.md`](../LAUNCH_RUNBOOK.md).
+Async group restaurant picking via shareable link. This folder is the live app. Project rules and architecture notes are in [`../CLAUDE.md`](../CLAUDE.md); the testing walkthrough is in [`../LAUNCH_RUNBOOK.md`](../LAUNCH_RUNBOOK.md).
 
 ## Run locally (demo mode — zero keys needed)
 ```bash
@@ -29,13 +29,16 @@ After the pick, the ticket shows **Rate the meal** and **Copy rating link for th
 - **Code:** pure logic in `src/lib/ratings.js` (tested by `npm test`), write path `submitRating` in `src/lib/store.js`, UI in `src/pages/Rate.jsx` and `src/components/RatingSummary.jsx`.
 - **Not yet:** ratings don't feed the scoring engine. That needs a way to recognize the same group across sessions, which the no-accounts model doesn't have yet.
 
-## Real mode (cross-device + real restaurants)
+## Real mode (cross-device + real restaurants, no hosting)
 1. Create a Firebase project → enable Firestore → copy web config into `.env` (`VITE_FIREBASE_*`, see `.env.example`).
-2. Get a Google Places API key (restrict it!) → set `GOOGLE_PLACES_API_KEY` in Vercel env. Never put it in `.env` values prefixed `VITE_`, which ship to the browser.
-3. Deploy from Vercel with this `web/` directory as the project root. To run `/api/pick` locally, use `vercel dev` instead of `npm run dev`.
+2. Get a Google Places API key (restrict it!) → add `GOOGLE_PLACES_API_KEY` to the same `.env`. Never give it a `VITE_` prefix; those values ship to the browser.
+3. Restart `npm run dev`. The Vite server runs `api/pick.js` locally at `/api/pick` (see `vite.config.js`), so no Vercel CLI is needed.
+4. Phones on your Wi-Fi: `npm run dev:lan`. Friends elsewhere: `npx cloudflared tunnel --url http://localhost:5173` (details in the runbook).
+
+Hosting is paused. The code is still deployable to Vercel later (`vercel.json`, root directory `web`).
 
 ## Firestore rules (MVP)
-Sessions are open documents keyed by unguessable nanoid — link possession = access. Lock down further post-validation. The deployed rules live in `firestore.rules`:
+Sessions are open documents keyed by unguessable nanoid — link possession = access. Lock down further post-validation. The rules to publish in the Firebase console live in `firestore.rules`:
 ```
 rules_version = '2';
 service cloud.firestore {
