@@ -24,8 +24,10 @@ export default function Status() {
 
   if (session === undefined) return <p className="p-6 text-ink/60">Loading…</p>;
   if (session === null) return <p className="p-6 text-ink/60">Session not found.</p>;
-  if (isExpired(session)) return <p className="p-6 text-ink/60">This pick has expired (48h). Start a fresh one.</p>;
+  // Result first: the 48h expiry closes joining, but the ticket (and its rating
+  // link) must stay reachable the day after the meal.
   if (session.result) return <Ticket session={session} sessionId={sessionId} />;
+  if (isExpired(session)) return <p className="p-6 text-ink/60">This pick has expired (48h). Start a fresh one.</p>;
 
   const isOrganizer = getOrganizerToken(sessionId) === session.organizerToken;
   const members = Object.values(session.members || {});

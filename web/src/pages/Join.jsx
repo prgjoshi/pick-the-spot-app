@@ -32,8 +32,9 @@ export default function Join() {
 
   if (session === undefined) return <Center>Loading…</Center>;
   if (session === null) return <Center>This pick link doesn't exist. Ask the organizer to re-share it.</Center>;
-  if (isExpired(session)) return <Center>This pick has expired (links last 48h). Ask the organizer to start a fresh one.</Center>;
+  // Result first so the ticket + rating link survive the 48h join window.
   if (session.result) return <Ticket session={session} sessionId={sessionId} />;
+  if (isExpired(session)) return <Center>This pick has expired (links last 48h). Ask the organizer to start a fresh one.</Center>;
 
   const toggle = (list, setList, v) => setList(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 

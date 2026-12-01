@@ -1,14 +1,26 @@
 // Signature element: the result as a kitchen order ticket.
 import { PRICE_LABELS } from '../lib/constants';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { logEvent } from '../lib/store';
 import { getMemberId } from '../lib/identity';
+import { ratingWindow } from '../lib/ratings';
+import RatingSummary from '../components/RatingSummary';
 
 export default function Ticket({ session, sessionId }) {
   const { pick, alternatives, message } = session.result;
   useEffect(() => { logEvent(sessionId, { type: 'result_viewed', memberId: getMemberId() }); }, [sessionId]);
 
+  const [copied, setCopied] = useState(false);
+
   function feedback(v) { logEvent(sessionId, { type: 'feedback', memberId: getMemberId(), value: v }); }
+
+  // The rating link is what the organizer drops in the group chat after the meal.
+  async function copyRatingLink() {
+    await navigator.clipboard.writeText(`${window.location.origin}/s/${sessionId}/rate`);
+    logEvent(sessionId, { type: 'rating_link_copied', memberId: getMemberId() });
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  }
 
   if (!pick) return (
     <main className="max-w-md mx-auto px-6 py-10">
@@ -42,6 +54,23 @@ export default function Ticket({ session, sessionId }) {
             </div>
           ))}
         </section>
+      )}
+
+      {ratingWindow(session).open ? (
+        <section className="mt-8">
+          <h2 className="font-semibold text-ink/70">After the meal</h2>
+          <div className="mt-2 space-y-3">
+            <RatingSummary session={session} />
+            <Link to={`/s/${sessionId}/rate`} className="btn btn-primary block text-center">
+              {session.ratings?.[getMemberId()] ? 'Update your rating' : 'Rate the meal'}
+            </Link>
+            <button onClick={copyRatingLink} className="btn btn-quiet">
+              {copied ? 'Copied ✓' : 'Copy rating link for the group'}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="mt-8"><RatingSummary session={session} /></div>
       )}
 
       <section className="mt-8 text-center">

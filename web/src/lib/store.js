@@ -4,6 +4,7 @@
 // two-tab checkpoint, NOT for cross-device tests).
 import { nanoid } from 'nanoid';
 import { SESSION_TTL_HOURS } from './constants';
+import { cleanRating, validateRating, ratingWindow } from './ratings';
 
 const FB = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -100,6 +101,23 @@ export const submitMember = (id, memberId, member) =>
     members: { ...s.members, [memberId]: { ...member, memberId, submittedAt: Date.now() } },
     events: [...s.events, { type: 'member_submitted', memberId, ts: Date.now() }],
   }));
+
+// Post-meal rating. Keyed by device memberId, so re-rating edits in place
+// (same pattern as submitMember). Window is re-checked against the fresh doc.
+export async function submitRating(id, memberId, input) {
+  const rating = cleanRating(input);
+  const error = validateRating(rating);
+  if (error) throw new Error(error);
+  return adapter.update(id, (s) => {
+    if (!ratingWindow(s).open) throw new Error('Ratings are closed for this pick.');
+    const isEdit = !!s.ratings?.[memberId];
+    return {
+      ...s,
+      ratings: { ...(s.ratings || {}), [memberId]: { ...rating, memberId, ratedAt: Date.now() } },
+      events: [...s.events, { type: isEdit ? 'rating_updated' : 'rating_submitted', memberId, stars: rating.stars, ts: Date.now() }],
+    };
+  });
+}
 
 export async function generatePick(id, session) {
   const members = Object.values(session.members);
