@@ -1,5 +1,7 @@
 # Scoring Algorithm — Planned Improvements
 
+> **Where the code lives now:** the file paths below point at the legacy `server/services/scoringService.js`. The live app uses a port of that logic in **`web/api/_lib/scoring.js`** (same weights, Bayesian constants `BAYES_C = 50`, `GLOBAL_MEAN_RATING = 4.2`). Make new scoring changes there, not in `server/`. One deliberate difference: in the live app only Vegetarian is a hard dietary filter; other dietary needs are soft caveats in the reasoning text.
+
 Research basis: multi-criteria restaurant recommendation literature (Masthoff 2015; Carbonell & Goldstein 1998; Evan Miller; Wolt Transparency Report 2024; ScienceDirect 2024).
 
 ---

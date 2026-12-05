@@ -1,122 +1,64 @@
 # Pick the Spot 🍽️
 
-An AI-powered restaurant recommendation app that helps groups decide where to eat based on individual dining preferences.
+Async group restaurant picking via a shareable link. One person creates a session, friends open the link and add their preferences, and the app picks a restaurant that works for the whole group. After the meal, everyone rates it.
 
-![Pick the Spot Screenshot](https://via.placeholder.com/800x400/FF6B35/FFFFFF?text=Pick+the+Spot+App)
+**Status:** validation phase (testing with real groups), not a public launch.
 
-## Features
+> **The live app is in [`web/`](web/).** Everything else at the repo root (`PickTheSpotApp.js`, `src/`, `mobile/`, `server/`, and the root `package.json`) is the older account-based build. It is kept for reference only. Don't run `npm install` / `npm start` at the root expecting the current app.
 
-- **Group Management**: Create and join dining groups with unique invite codes
-- **Preference Collection**: Gather individual cuisine, price, and dietary preferences
-- **Smart Recommendations**: AI-powered scoring algorithm finds restaurants that satisfy everyone
-- **Reservation Integration**: Check availability and book tables directly
-- **Real-time Updates**: Live group member updates and preference synchronization
+## Quick start (no keys needed)
 
-## Tech Stack
+```bash
+git clone https://github.com/prgjoshi/pick-the-spot-app.git
+cd pick-the-spot-app/web
+npm install
+npm run dev            # http://localhost:5173
+```
 
-- **Frontend**: React 18 with Hooks
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **State Management**: React Context/useState
-- **Deployment**: Ready for Vercel/Netlify
+With no `.env`, the app runs in **demo mode**: sessions are stored in the browser's `localStorage` (same browser only) and the restaurant pick is mocked. Open the share link in a second tab to walk through create → join → pick → rate.
 
-## Getting Started
+## Tests (run from `web/`)
 
-### Prerequisites
-- Node.js 16+ and npm
+| Command | What it checks | Time |
+|---|---|---|
+| `npm test` | Rating logic unit tests (plain Node) | ~1s |
+| `npm run build` | Production build compiles cleanly | ~5s |
+| `npm run test:e2e` | Playwright browser test of the full flow in demo mode | ~15s |
 
-### Installation
+First time running e2e on a machine: `npx playwright install chromium`. To use a Chrome you already have instead: `PW_CHROMIUM_PATH=/path/to/chrome npm run test:e2e`.
 
-1. Clone the repository:
-bash
-git clone https://github.com/YOUR_USERNAME/pick-the-spot-app.git
-cd pick-the-spot-app
+All three run automatically on GitHub for every push and pull request (see [CI](.github/workflows/ci.yml)).
 
-2. Install dependencies:
+## Real mode and testing with groups (no hosting)
 
-bashnpm install
+Hosting is paused. `npm run dev` serves both the site and the restaurant-pick API (`web/api/pick.js`) from your laptop. Real mode uses Firestore for cross-device sessions and Google Places for real restaurants:
 
-Start the development server:
+1. Copy `web/.env.example` to `web/.env` and fill the three `VITE_FIREBASE_*` values and `GOOGLE_PLACES_API_KEY`.
+2. Restart `npm run dev`.
+3. To test on phones: `npm run dev:lan` (same Wi-Fi), or a free tunnel for friends anywhere.
 
-bashnpm start
+Step-by-step setup, phone testing and the validation test plan are in **[LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md)**.
 
-Open http://localhost:3000 to view it in the browser.
+## Repo layout
 
-Usage
-Creating a Group
-
-Click "Create Group" on the home page
-Enter a group name (e.g., "Date Night", "Team Lunch")
-Share the generated invite code with your group members
-
-Joining a Group
-
-Click "Join Group" on the home page
-Enter the 6-character invite code
-Add your dining preferences
-
-Getting Recommendations
-
-Set your session details (date, time, party size, location)
-Select your preferred cuisines and dietary restrictions
-Set your price range preference
-Click "Get Restaurant Recommendations"
-View scored recommendations with booking options
-
-Features in Detail
-Preference System
-
-Cuisines: Italian, Mexican, Chinese, Japanese, American, Thai, Indian, Mediterranean, French, Korean
-Price Range: $ to $$$$ with visual indicators
-Dietary Restrictions: Vegetarian, Vegan, Gluten-Free, Dairy-Free, Nut-Free, Halal, Kosher
-
-Recommendation Algorithm
-
-Group compatibility scoring (70-100%)
-Distance and availability factors
-Price range matching
-Dietary restriction accommodation
-Reasoning explanations for each suggestion
-
-Project Structure
+```
 pick-the-spot-app/
-├── public/
-│   ├── index.html
-│   └── manifest.json
-├── src/
-│   ├── components/
-│   │   ├── App.js (main component)
-│   │   └── index.js
-│   ├── styles/
-│   │   └── index.css
-│   └── index.js
-├── package.json
-├── tailwind.config.js
-└── README.md
-Future Enhancements
+├── web/                    ← LIVE app (Vite + React + Firestore + pick API)
+│   ├── src/pages/          Landing, Create, Join, Status, Ticket, Rate
+│   ├── src/lib/            store.js (data), identity.js, ratings.js, constants.js
+│   ├── api/pick.js         Pick API: geocode + Places + group scoring (served by npm run dev)
+│   ├── api/_lib/scoring.js Scoring engine (Bayesian rating, cuisine/price/distance)
+│   ├── e2e/                Playwright tests
+│   └── firestore.rules
+├── .github/                CI workflow and PR template
+├── CLAUDE.md               Working notes and rules for Claude Code
+├── CONTRIBUTING.md         Branch → PR → merge workflow
+├── LAUNCH_RUNBOOK.md       Testing runbook: demo → real mode → phones → real groups
+├── INFRASTRUCTURE.md       Legacy server infrastructure (Neon/Railway)
+├── SCORING_IMPROVEMENTS.md Scoring research and roadmap
+└── PickTheSpotApp.js, src/, mobile/, server/, package.json   ← legacy, reference only
+```
 
- Backend API integration
- User authentication and profiles
- Real restaurant data (Google Places, Yelp APIs)
- Actual reservation booking (OpenTable, Resy APIs)
- Push notifications
- Group chat functionality
- Advanced filtering options
- Machine learning preference optimization
- Mobile app version
+## Working on it
 
-Contributing
-
-Fork the repository
-Create your feature branch (git checkout -b feature/AmazingFeature)
-Commit your changes (git commit -m 'Add some AmazingFeature')
-Push to the branch (git push origin feature/AmazingFeature)
-Open a Pull Request
-
-License
-This project is licensed under the MIT License - see the LICENSE file for details.
-Contact
-Your Name - your.email@example.com
-Project Link: https://github.com/YOUR_USERNAME/pick-the-spot-app
-
-Made with ❤️ for food lovers everywhere
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the day-to-day workflow (branches, pull requests, CI) and **[CLAUDE.md](CLAUDE.md)** for the rules that keep the app working (no `undefined` in Firestore writes, event logging for the funnel, expiry windows, dietary filters).

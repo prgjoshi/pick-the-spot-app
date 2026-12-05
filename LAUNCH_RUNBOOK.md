@@ -1,66 +1,81 @@
-# Launch Runbook — from repo to live link (~25 min)
+# Testing Runbook — from repo to real groups
 
-Every decision is already made. Just execute top to bottom.
+The app runs from your laptop (`npm run dev` serves the site **and** the restaurant-pick API, `/api/pick`) or on Netlify's free tier for a link that works while your laptop is off. Work top to bottom; stop at whichever level of testing you need.
 
-## 1. Get the latest code (1 min)
-The web MVP now lives in `web/` on GitHub `main`.
+| Level | What you get | Keys needed | Who can test |
+|---|---|---|---|
+| 1. Demo mode | Full flow, fake restaurant | None | You, in one browser |
+| 2. Real mode | Real restaurants, shared sessions | Firebase + Google Places | Anyone with the link who can reach your laptop |
+| 3. Phones on your Wi-Fi | Real mode on real phones | Same as 2 | People in the room |
+| 4. Friends anywhere | Real mode over a free tunnel | Same as 2 | Anyone, while your laptop runs |
+| 4b. Friends anywhere, always on | Real mode on Netlify (free tier) | Same as 2 | Anyone, any time |
+
+## 1. Get the code and check it works (5 min, no keys)
 ```bash
-cd ~/pick-the-spot-app/pick-the-spot-app   # your local clone
-git pull origin main
+git clone https://github.com/prgjoshi/pick-the-spot-app.git   # first time only
+cd pick-the-spot-app
+git checkout main && git pull origin main
+cd web
+npm install
+npm test && npm run build && npm run test:e2e   # first e2e run: npx playwright install chromium
+npm run dev                                     # http://localhost:5173
 ```
+All three test commands should pass (GitHub runs them on every push too). Then in the browser: create a session → open the share link in a second tab → submit prefs → back to the status tab → **Get the pick** → see the ticket → **Rate the meal**. You'll get "Demo Trattoria": that's demo mode working.
 
-## 2. Sanity-check locally in demo mode (2 min — no keys)
-```bash
-cd web && npm install && npm run dev
-```
-Open http://localhost:5173 → create a session → open the share link in a second tab → submit prefs → back to status tab → Get the pick → see the ticket → tap "Rate the meal" and submit a rating. If that works, the flow works.
+## 2. Real mode: Firebase + Google Places (12 min, one time)
 
-## 3. Firebase / Firestore (7 min)
+**Firebase / Firestore** (stores sessions so different devices see the same group)
 1. https://console.firebase.google.com → **Add project** (name: `pick-the-spot`; Analytics off).
-2. Left nav → **Build → Firestore Database → Create database** → production mode → nearest region.
-3. **Rules** tab → paste contents of `web/firestore.rules` → Publish.
-4. Project settings (gear) → **Your apps → Web app (</>)** → register → copy the config values.
-5. Create `web/.env` from `web/.env.example` and fill:
-   - `VITE_FIREBASE_API_KEY` ← apiKey
-   - `VITE_FIREBASE_PROJECT_ID` ← projectId
-   - `VITE_FIREBASE_APP_ID` ← appId
+2. **Build → Firestore Database → Create database** → production mode → nearest region.
+3. **Rules** tab → paste the contents of `web/firestore.rules` → **Publish**.
+4. Project settings (gear) → **Your apps → Web app (</>)** → register → copy `apiKey`, `projectId`, `appId`.
 
-## 4. Google Places key (5 min)
+**Google Places** (real restaurants)
 1. https://console.cloud.google.com → select the SAME project Firebase created.
 2. **APIs & Services → Enable APIs** → enable **Places API (New)** and **Geocoding API**.
 3. **Credentials → Create credentials → API key.**
-4. ⚠️ **Restrict it**: API restrictions → only Places API (New) + Geocoding API. (It never ships to browsers — it lives only in the Vercel function — but restrict anyway.)
+4. ⚠️ **Restrict it**: API restrictions → only Places API (New) + Geocoding API. Set a budget alert in Billing while you're there.
 
-## 5. Deploy to Netlify — free, no card (5 min)
-Netlify is the default host for the friends/validation test. `/api/pick` runs as a Netlify Function (`web/netlify/functions/pick.mjs`, a thin wrapper around `web/api/pick.js`).
-1. Push this branch to GitHub.
-2. https://app.netlify.com → **Add new project → Import an existing project** → pick the repo and the branch that has the root `netlify.toml` (`deploy/netlify` until it's merged to `main`).
-3. Leave the build fields as they are: the root `netlify.toml` sets base `web`, the build command, publish dir and functions, and it overrides the UI. (If Netlify logs `react-scripts build` or "No config file was defined", it's building the wrong branch.)
-4. **Site configuration → Environment variables**, add all 4:
+**Put the keys in `web/.env`** (copy from `web/.env.example`; `.env` is git-ignored, never commit it)
+```
+VITE_FIREBASE_API_KEY=<apiKey>
+VITE_FIREBASE_PROJECT_ID=<projectId>
+VITE_FIREBASE_APP_ID=<appId>
+GOOGLE_PLACES_API_KEY=<places key>
+```
+Restart `npm run dev`. Create a session for a real neighborhood → **Get the pick** → a real restaurant with reasoning should appear. If it says `GOOGLE_PLACES_API_KEY not configured`, the `.env` line is missing or the server wasn't restarted.
+
+The Places key stays on your laptop's server side. Only `VITE_*` values reach the browser.
+
+## 3. Test on phones on the same Wi-Fi
+```bash
+npm run dev:lan
+```
+Vite prints a **Network** URL like `http://192.168.1.23:5173`. Open it on any phone on the same Wi-Fi. Share links copied in the app will use that address, so friends in the room can join.
+
+## 4. Test with friends anywhere (free tunnel, no account)
+Keep `npm run dev` running, then in a second terminal:
+```bash
+npx cloudflared tunnel --url http://localhost:5173
+```
+It prints a public `https://<random>.trycloudflare.com` address. **Open the app through that address** (not localhost) before creating a session, so the share link you copy points at the tunnel. The link works only while your laptop and both commands are running, and the address changes each time you restart the tunnel. (ngrok works too: `ngrok http 5173`.)
+
+## 4b. Always-on link: deploy to Netlify (free tier, ~10 min)
+Better than the tunnel for async groups: friends fill in prefs whenever they like (joining stays open 48h), and your laptop can be off. `/api/pick` runs as a Netlify Function (`web/netlify/functions/pick.mjs`, a thin wrapper around `web/api/pick.js`).
+1. https://app.netlify.com → **Add new project → Import an existing project** → GitHub → `prgjoshi/pick-the-spot-app`, branch `main`.
+2. Leave the build fields as they are: the root `netlify.toml` sets base `web`, the build command, publish dir and functions, and it overrides the UI. (If the build log shows `react-scripts build` or "No config file was defined", it's building a branch without that file.)
+3. **Project configuration → Environment variables**, add the same 4 values as `web/.env`:
    - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (the build reads these)
    - `GOOGLE_PLACES_API_KEY` (only the function reads this)
-5. **Deploys → Trigger deploy** (env vars only apply to builds after you add them). The site URL is `https://<name>.netlify.app`.
+4. **Deploys → Trigger deploy** (env vars only apply to builds after you add them). The site URL is `https://<name>.netlify.app`; rename it under **Project configuration → Change project name**.
 
-CLI alternative: `npm i -g netlify-cli`, `cd web`, `netlify init`, `netlify env:set …` ×4, `netlify deploy --prod`.
+CLI alternative: `npm i -g netlify-cli`, then from the repo root `netlify init`, `netlify env:set …` ×4, `netlify deploy --prod`.
 
-Note: Google requires a billing account (card) on the Cloud project before Places/Geocoding will answer, even though friends-scale usage stays inside the free monthly allowance. Firebase itself stays on the free Spark plan.
+Note: Google requires a billing account (card) on the Cloud project before Places/Geocoding will answer, even though friends-scale usage stays inside the free monthly allowance. Firebase stays on the free Spark plan.
 
-## 5b. Alternative: deploy to Vercel (5 min)
-```bash
-npm i -g vercel
-cd web
-vercel            # link/create project; accept defaults
-vercel env add GOOGLE_PLACES_API_KEY      # paste the Places key
-vercel env add VITE_FIREBASE_API_KEY      # paste Firebase apiKey
-vercel env add VITE_FIREBASE_PROJECT_ID
-vercel env add VITE_FIREBASE_APP_ID
-vercel --prod
-```
-(Dashboard alternative: import the GitHub repo, set **Root Directory = `web`**, add the same 4 env vars.)
-
-## 6. Verify the Phase 2 checkpoint (3 min)
-On your phone (not localhost): create a real session for a real neighborhood → submit prefs from a second device → Get the pick → confirm a real restaurant appears with sane reasoning.
-
-## 7. Phase 4 — the actual test
+## 5. Run the validation test
 Text the link to 3–5 groups (at least 1–2 NOT your friends). The day after each meal, drop the rating link (`/s/<id>/rate`, copyable from the ticket) back in the group chat. Then read the data:
 Firestore console → `sessions` → each doc's `events` array is the funnel, and `ratings` holds the post-meal ratings. Completion = members submitted ÷ expectedGroupSize. Rating rate = ratings ÷ members. Watch for the person-#3 die-off.
+
+## Vercel (alternative host)
+The app is still Vercel-shaped too (`web/vercel.json`, `web/api/pick.js`). Set the Vercel project's root directory to `web`, add the same four environment variables, and deploy.
