@@ -1,0 +1,17 @@
+# Netlify config. Lives at the repo root so Netlify finds it without any UI
+# settings; `base` points the build at the web MVP (the root holds the old
+# reference-only app). publish and functions paths are relative to base.
+# /api/pick is routed by the function's own `config.path` (web/netlify/functions/pick.mjs).
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+# SPA fallback so /s/:id, /s/:id/result and /s/:id/rate load the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

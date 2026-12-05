@@ -34,8 +34,8 @@ Open http://localhost:5173 → create a session → open the share link in a sec
 ## 5. Deploy to Netlify — free, no card (5 min)
 Netlify is the default host for the friends/validation test. `/api/pick` runs as a Netlify Function (`web/netlify/functions/pick.mjs`, a thin wrapper around `web/api/pick.js`).
 1. Push this branch to GitHub.
-2. https://app.netlify.com → **Add new site → Import an existing project** → pick the repo and branch.
-3. Set **Base directory = `web`**. Build command and publish dir come from `web/netlify.toml`.
+2. https://app.netlify.com → **Add new project → Import an existing project** → pick the repo and the branch that has the root `netlify.toml` (`deploy/netlify` until it's merged to `main`).
+3. Leave the build fields as they are: the root `netlify.toml` sets base `web`, the build command, publish dir and functions, and it overrides the UI. (If Netlify logs `react-scripts build` or "No config file was defined", it's building the wrong branch.)
 4. **Site configuration → Environment variables**, add all 4:
    - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (the build reads these)
    - `GOOGLE_PLACES_API_KEY` (only the function reads this)
