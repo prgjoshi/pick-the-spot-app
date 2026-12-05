@@ -29,13 +29,13 @@ First time running e2e on a machine: `npx playwright install chromium`. To use a
 
 All three run automatically on GitHub for every push and pull request (see [CI](.github/workflows/ci.yml)).
 
-## Real mode and testing with groups (no hosting)
+## Real mode and testing with groups
 
-Hosting is paused. `npm run dev` serves both the site and the restaurant-pick API (`web/api/pick.js`) from your laptop. Real mode uses Firestore for cross-device sessions and Google Places for real restaurants:
+`npm run dev` serves both the site and the restaurant-pick API (`web/api/pick.js`) from your laptop. Real mode uses Firestore for cross-device sessions and Google Places for real restaurants:
 
 1. Copy `web/.env.example` to `web/.env` and fill the three `VITE_FIREBASE_*` values and `GOOGLE_PLACES_API_KEY`.
 2. Restart `npm run dev`.
-3. To test on phones: `npm run dev:lan` (same Wi-Fi), or a free tunnel for friends anywhere.
+3. To test on phones: `npm run dev:lan` (same Wi-Fi), a free tunnel for friends anywhere, or a free Netlify deploy for a link that works while your laptop is off (`LAUNCH_RUNBOOK.md` §4b).
 
 Step-by-step setup, phone testing and the validation test plan are in **[LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md)**.
 
