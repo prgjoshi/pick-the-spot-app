@@ -17,14 +17,14 @@ Don't run `npm install`/`npm start` at the repo root: the root `package.json` is
 
 **Demo mode vs real mode:** with no `VITE_FIREBASE_*` vars, sessions live in `localStorage` (same browser only) and `/api/pick` is mocked. With `web/.env` filled (see `.env.example`), the app uses Firestore and `/api/pick` (needs `GOOGLE_PLACES_API_KEY` in the same `.env`, server-side only). The `localApi` plugin in `vite.config.js` serves `api/*.js` from `npm run dev` and `vite preview`, so no Vercel CLI is needed. If you add a new `api/` handler, register it in that plugin's `routes`.
 
-**Hosting is paused** (no Vercel deploys). Testing happens locally, on phones via `npm run dev:lan`, or for remote friends via a cloudflared/ngrok tunnel (see `LAUNCH_RUNBOOK.md`). Keep `api/` handlers in Vercel's `(req, res)` style so hosting can come back later.
+**Hosting:** testing happens locally, on phones via `npm run dev:lan`, via a cloudflared/ngrok tunnel, or on Netlify's free tier for an always-on link (see `LAUNCH_RUNBOOK.md`). The root `netlify.toml` sets base `web`; `web/netlify/functions/pick.mjs` wraps `api/pick.js` for Netlify. Keep `api/` handlers in Vercel's `(req, res)` style so all three (Vite plugin, Netlify wrapper, Vercel) keep sharing them; a new handler needs a Netlify wrapper too.
 
 ## Architecture
 - `src/lib/store.js` — the only data interface. Two adapters (Firestore / localStorage) behind `adapter.create/get/update`. Every write is a read-modify-write of the whole session doc via `adapter.update(id, fn)`.
 - `src/lib/identity.js` — device identity (`pts_member_id` in localStorage). No accounts, by design.
 - `src/lib/ratings.js` — pure rating logic (window, cleaning, validation, summary). Keep it free of React/storage so `npm test` can run it in node.
 - `src/pages/` — `Landing`, `Create`, `Join` (`/s/:id`), `Status` (`/s/:id/result`), `Ticket` (result card), `Rate` (`/s/:id/rate`).
-- `api/pick.js` + `api/_lib/scoring.js` — pick API (Vercel-style handler, served locally by Vite): geocode + Places text search + Bayesian group scoring. The Places key must never reach client code.
+- `api/pick.js` + `api/_lib/scoring.js` — pick API (Vercel-style handler, served locally by Vite and on Netlify via `netlify/functions/pick.mjs`): geocode + Places text search + Bayesian group scoring. The Places key must never reach client code.
 
 ## Session doc shape (Firestore `sessions/{id}`)
 `name, area, date, time, expectedGroupSize, organizerToken, createdAt, expiresAt, members{memberId→prefs}, result{pick, alternatives, generatedAt}, ratings{memberId→{name, stars, wouldReturn, dish, ratedAt}}, events[]`
