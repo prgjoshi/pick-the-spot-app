@@ -31,7 +31,21 @@ Open http://localhost:5173 → create a session → open the share link in a sec
 3. **Credentials → Create credentials → API key.**
 4. ⚠️ **Restrict it**: API restrictions → only Places API (New) + Geocoding API. (It never ships to browsers — it lives only in the Vercel function — but restrict anyway.)
 
-## 5. Deploy to Vercel (5 min)
+## 5. Deploy to Netlify — free, no card (5 min)
+Netlify is the default host for the friends/validation test. `/api/pick` runs as a Netlify Function (`web/netlify/functions/pick.mjs`, a thin wrapper around `web/api/pick.js`).
+1. Push this branch to GitHub.
+2. https://app.netlify.com → **Add new site → Import an existing project** → pick the repo and branch.
+3. Set **Base directory = `web`**. Build command and publish dir come from `web/netlify.toml`.
+4. **Site configuration → Environment variables**, add all 4:
+   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (the build reads these)
+   - `GOOGLE_PLACES_API_KEY` (only the function reads this)
+5. **Deploys → Trigger deploy** (env vars only apply to builds after you add them). The site URL is `https://<name>.netlify.app`.
+
+CLI alternative: `npm i -g netlify-cli`, `cd web`, `netlify init`, `netlify env:set …` ×4, `netlify deploy --prod`.
+
+Note: Google requires a billing account (card) on the Cloud project before Places/Geocoding will answer, even though friends-scale usage stays inside the free monthly allowance. Firebase itself stays on the free Spark plan.
+
+## 5b. Alternative: deploy to Vercel (5 min)
 ```bash
 npm i -g vercel
 cd web
