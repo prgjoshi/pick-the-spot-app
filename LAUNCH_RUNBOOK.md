@@ -45,6 +45,13 @@ GOOGLE_PLACES_API_KEY=<places key>
 ```
 Restart `npm run dev`. Create a session for a real neighborhood → **Get the pick** → a real restaurant with reasoning should appear. If it says `GOOGLE_PLACES_API_KEY not configured`, the `.env` line is missing or the server wasn't restarted.
 
+If it says `Google Places rejected the request: …`, Google's own reason follows. The usual ones:
+- *has not been used in project … or it is disabled*: enable **Places API (New)** in the same Cloud project as the key.
+- *Requests from referer … are blocked*: the key has a website (HTTP referrer) restriction. The pick runs on the server, which sends no referrer, so set **Application restrictions → None** and keep only the API restrictions.
+- *billing*: add a billing account to the Cloud project (see the note in §4b).
+
+The terminal running `npm run dev` also logs `[api/pick] geocode failed …` when the **Geocoding API** isn't enabled. Picks still work then, but "very close by" never shows and distance stops counting.
+
 The Places key stays on your laptop's server side. Only `VITE_*` values reach the browser.
 
 ## 3. Test on phones on the same Wi-Fi

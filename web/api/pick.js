@@ -13,6 +13,8 @@ function cached(key) {
 }
 const put = (key, v) => cache.set(key, { v, t: Date.now() });
 
+class PlacesError extends Error {}
+
 async function geocode(area) {
   const k = `geo:${area.toLowerCase().trim()}`;
   const hit = cached(k);
@@ -20,9 +22,14 @@ async function geocode(area) {
   const r = await fetch(
     `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(area)}&key=${KEY}`
   );
-  const data = await r.json();
+  const data = await r.json().catch(() => ({}));
   const loc = data.results?.[0]?.geometry?.location;
-  if (!loc) return null;
+  if (!loc) {
+    // Not fatal: picks still work, but distance scoring goes flat. Most often
+    // the Geocoding API isn't enabled on the key (see LAUNCH_RUNBOOK.md §2).
+    console.warn(`[api/pick] geocode failed for "${area}": ${data.status || r.status} ${data.error_message || ''}`.trim());
+    return null;
+  }
   const coords = { latitude: loc.lat, longitude: loc.lng };
   put(k, coords);
   return coords;
@@ -43,9 +50,15 @@ async function searchRestaurants(area, cuisines) {
     },
     body: JSON.stringify({ textQuery: q, maxResultCount: 20 }),
   });
-  const data = await r.json();
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.error) {
+    // Surface Google's reason (API disabled, billing off, key restricted by
+    // referrer, …) instead of letting it look like "no restaurants matched".
+    const reason = data.error?.message || `HTTP ${r.status}`;
+    throw new PlacesError(`Google Places rejected the request: ${reason}`);
+  }
   const places = data.places || [];
-  put(k, places);
+  if (places.length) put(k, places); // never cache an empty answer
   return places;
 }
 
@@ -66,6 +79,10 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ pick: scored[0], alternatives: scored.slice(1, 3) });
   } catch (e) {
+    if (e instanceof PlacesError) {
+      console.error(`[api/pick] ${e.message}`);
+      return res.status(502).json({ error: e.message });
+    }
     return res.status(500).json({ error: 'Pick generation failed', detail: String(e.message || e) });
   }
 }

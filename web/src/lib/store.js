@@ -72,13 +72,21 @@ const fs = {
     const snap = await getDoc(doc(await fire(), 'sessions', id));
     return snap.exists() ? snap.data() : null;
   },
+  // Transaction, not get-then-set: friends join from the same group-chat link
+  // at the same time, and a plain read-modify-write lets one person's submit
+  // (or a link_opened event) overwrite another's. Firestore retries fn on
+  // conflict, so fn must stay pure (it is: it only builds the next doc).
   async update(id, fn) {
-    const { doc, setDoc } = await import('firebase/firestore');
-    const s = await this.get(id);
-    if (!s) throw new Error('Session not found');
-    const next = fn(s);
-    await setDoc(doc(await fire(), 'sessions', id), next);
-    return next;
+    const { doc, runTransaction } = await import('firebase/firestore');
+    const database = await fire();
+    const ref = doc(database, 'sessions', id);
+    return runTransaction(database, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error('Session not found');
+      const next = fn(snap.data());
+      tx.set(ref, next);
+      return next;
+    });
   },
 };
 
@@ -128,8 +136,15 @@ export async function generatePick(id, session) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ area: session.area, date: session.date, time: session.time, members }),
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Pick failed');
-    result = await res.json();
+    // Read as text first: a misrouted /api/pick (no function deployed, dev
+    // server not restarted) returns HTML, which res.json() can't parse.
+    const raw = await res.text();
+    let body = null;
+    try { body = JSON.parse(raw); } catch { /* not JSON */ }
+    if (!res.ok || !body) {
+      throw new Error(body?.error || `Pick failed (HTTP ${res.status}). Is /api/pick running with GOOGLE_PLACES_API_KEY set?`);
+    }
+    result = body;
   } else {
     // Demo mode: mocked pick so the full flow is testable with zero keys.
     const cuisines = [...new Set(members.flatMap((m) => m.cuisines))];
@@ -141,6 +156,12 @@ export async function generatePick(id, session) {
       },
       alternatives: [],
     };
+  }
+  // Nothing cleared the filters: don't lock the session with an empty result.
+  // Show the message on the status page so people can widen prefs and re-run.
+  if (!result.pick) {
+    logEvent(id, { type: 'pick_empty' });
+    throw new Error(result.message || 'No spot cleared the group\'s filters.');
   }
   return adapter.update(id, (s) => ({
     ...s,
